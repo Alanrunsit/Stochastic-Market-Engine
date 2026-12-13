@@ -40,10 +40,10 @@ ticker = "SPY"
 short_window = 50
 long_window = 200
 cost_rate = 0.001  # 10 bps per trade
-period = "15y"  # fetch 15 years of data for more testing and training
+start="2011-01-01"  # optional start date for data download
 
 # load data
-close_prices = fetch_close_prices(ticker, period=period)
+close_prices = fetch_close_prices(ticker, start=start, end="2026-01-01")
 print("Loaded", len(close_prices), "days of data for", ticker)
 
 # calculate returns
@@ -112,8 +112,8 @@ window_pairs = [(20, 50), (50, 200), (100, 300)]
 best_sharpe = float("-inf")
 best_pair = None
 for short, long in window_pairs:
-    net_strategy_returns = crossover_returns(close_prices, short, long, cost_rate)
-    sharpe = sharpe_ratio(net_strategy_returns.iloc[:split])
+    candidate_returns = crossover_returns(close_prices, short, long, cost_rate)
+    sharpe = sharpe_ratio(candidate_returns.iloc[:split])
     print(f"Short MA: {short}, Long MA: {long}, Sharpe: {sharpe:.2f}")
     if sharpe > best_sharpe:
         best_sharpe = sharpe
@@ -134,5 +134,5 @@ print(
 print(
     f"Test Sharpe comparison: Best pair={best_test_metrics['sharpe']:.2f}, "
     f"50/200={strategy_test_metrics['sharpe']:.2f}, "
-    f"Buy-and-Hold={buy_and_hold_test_metrics['sharpe']:.2f}"
+    f"Buy and Hold={buy_and_hold_test_metrics['sharpe']:.2f}"
 )

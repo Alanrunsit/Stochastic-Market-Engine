@@ -1,8 +1,11 @@
 """Hand-checked tests for the risk metrics and GBM calibration."""
 
 import numpy as np
+import pandas as pd
 import pytest
+from types import SimpleNamespace
 
+import data
 from metrics import max_drawdown, sharpe_ratio, simple_returns
 from data import calibrate_gbm
 
@@ -43,3 +46,46 @@ def test_calibrate_gbm_constant_growth():
     assert params["sigma"] == pytest.approx(0.0, abs=1e-9)
     assert params["mu"] == pytest.approx(0.0004 * 252, rel=1e-6)
     assert params["start_price"] == pytest.approx(prices[-1])
+
+
+def test_fetch_close_prices_uses_period_when_dates_are_omitted(monkeypatch):
+    download_args = {}
+
+    def fake_download(ticker, **kwargs):
+        download_args.update(ticker=ticker, **kwargs)
+        return pd.DataFrame({"Close": np.arange(30, dtype=float) + 1})
+
+    monkeypatch.setattr(data, "yf", SimpleNamespace(download=fake_download))
+
+    result = data.fetch_close_prices("SPY", period="5y")
+
+    assert len(result) == 30
+    assert download_args == {
+        "ticker": "SPY",
+        "period": "5y",
+        "progress": False,
+        "auto_adjust": True,
+    }
+
+
+def test_fetch_close_prices_prefers_date_bounds_over_period(monkeypatch):
+    download_args = {}
+
+    def fake_download(ticker, **kwargs):
+        download_args.update(ticker=ticker, **kwargs)
+        return pd.DataFrame({"Close": np.arange(30, dtype=float) + 1})
+
+    monkeypatch.setattr(data, "yf", SimpleNamespace(download=fake_download))
+
+    result = data.fetch_close_prices(
+        "SPY", period="5y", start="2020-01-01", end="2021-01-01"
+    )
+
+    assert len(result) == 30
+    assert download_args == {
+        "ticker": "SPY",
+        "start": "2020-01-01",
+        "end": "2021-01-01",
+        "progress": False,
+        "auto_adjust": True,
+    }
