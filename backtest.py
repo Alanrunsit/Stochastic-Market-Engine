@@ -5,32 +5,50 @@ import matplotlib.pyplot as plt
 from data import fetch_close_prices
 from metrics import simple_returns, sharpe_ratio, max_drawdown
 
+
+def evaluate(daily_returns):
+    """Convert daily returns to an equity curve and calculate key performance metrics."""
+    daily_returns = pd.Series(daily_returns)
+    equity_curve = (1 + daily_returns).cumprod()
+    total_return = equity_curve.iloc[-1] - 1
+    sharpe = sharpe_ratio(daily_returns)
+    drawdown = max_drawdown(equity_curve)
+    return {
+        "total_return": total_return,
+        "sharpe": sharpe,
+        "max_drawdown": drawdown,
+    }
+
+
+def crossover_returns(prices, short_window, long_window, cost_rate):
+    """Calculate returns from a moving average crossover strategy."""
+    returns = pd.Series(simple_returns(prices))
+    short_ma = pd.Series(prices).rolling(short_window).mean()
+    long_ma = pd.Series(prices).rolling(long_window).mean()
+    signal = (short_ma > long_ma).astype(int)
+    position = signal.shift(1).fillna(0)
+    aligned_position = position.iloc[1:].reset_index(drop=True)
+    strategy_returns = aligned_position * returns
+    trades = aligned_position.diff().fillna(0).abs()
+    cost = trades * cost_rate
+    net_strategy_returns = strategy_returns - cost
+    return net_strategy_returns
+
+
 # settings
 ticker = "SPY"
 short_window = 50
 long_window = 200
 cost_rate = 0.001  # 10 bps per trade
+period = "15y"  # fetch 15 years of data for more testing and training
 
 # load data
-close_prices = fetch_close_prices(ticker, period="5y")
+close_prices = fetch_close_prices(ticker, period=period)
 print("Loaded", len(close_prices), "days of data for", ticker)
 
 # calculate returns
-returns = simple_returns(close_prices)
-
-# moving averages
-short_ma = pd.Series(close_prices).rolling(short_window).mean()
-long_ma = pd.Series(close_prices).rolling(long_window).mean()
-
-signal = (short_ma > long_ma).astype(int)
-
-position = signal.shift(1).fillna(0)
-aligned_position = position.iloc[1:]
-strategy_returns = aligned_position * returns
-
-trades = aligned_position.diff().fillna(0).abs()
-cost = trades * cost_rate
-net_strategy_returns = strategy_returns - cost
+returns = pd.Series(simple_returns(close_prices))
+net_strategy_returns = crossover_returns(close_prices, short_window, long_window, cost_rate)
 
 # equity curves and strategy metrics
 strategy_equity = (1 + net_strategy_returns).cumprod()
@@ -40,7 +58,7 @@ strategy_sharpe = sharpe_ratio(net_strategy_returns)
 strategy_drawdown = max_drawdown(strategy_equity)
 
 # buy-and-hold metrics
-bh_return = buy_and_hold_equity[-1] - 1
+bh_return = buy_and_hold_equity.iloc[-1] - 1
 bh_sharpe = sharpe_ratio(returns)
 bh_drawdown = max_drawdown(buy_and_hold_equity)
 
@@ -60,3 +78,61 @@ plt.xlabel("Trading Days Since Start")
 plt.ylabel("Value of $1")
 plt.legend()
 plt.savefig("equity_curve.png")
+
+split = int(0.7 * len(returns))
+print(f"Training period: {split} days, Testing period: {len(returns) - split} days")
+
+strategy_train_metrics = evaluate(net_strategy_returns.iloc[:split])
+strategy_test_metrics = evaluate(net_strategy_returns.iloc[split:])
+buy_and_hold_train_metrics = evaluate(returns.iloc[:split])
+buy_and_hold_test_metrics = evaluate(returns.iloc[split:])
+print(
+    f"Strategy Training: Return={strategy_train_metrics['total_return']:.2%}, "
+    f"Sharpe={strategy_train_metrics['sharpe']:.2f}, "
+    f"Drawdown={strategy_train_metrics['max_drawdown']:.2%}"
+)
+print(
+    f"Strategy Testing: Return={strategy_test_metrics['total_return']:.2%}, "
+    f"Sharpe={strategy_test_metrics['sharpe']:.2f}, "
+    f"Drawdown={strategy_test_metrics['max_drawdown']:.2%}"
+)
+print(
+    f"Buy-and-Hold Training: Return={buy_and_hold_train_metrics['total_return']:.2%}, "
+    f"Sharpe={buy_and_hold_train_metrics['sharpe']:.2f}, "
+    f"Drawdown={buy_and_hold_train_metrics['max_drawdown']:.2%}"
+)
+print(
+    f"Buy-and-Hold Testing: Return={buy_and_hold_test_metrics['total_return']:.2%}, "
+    f"Sharpe={buy_and_hold_test_metrics['sharpe']:.2f}, "
+    f"Drawdown={buy_and_hold_test_metrics['max_drawdown']:.2%}"
+)
+
+#train
+window_pairs = [(20, 50), (50, 200), (100, 300)]
+best_sharpe = float("-inf")
+best_pair = None
+for short, long in window_pairs:
+    net_strategy_returns = crossover_returns(close_prices, short, long, cost_rate)
+    sharpe = sharpe_ratio(net_strategy_returns.iloc[:split])
+    print(f"Short MA: {short}, Long MA: {long}, Sharpe: {sharpe:.2f}")
+    if sharpe > best_sharpe:
+        best_sharpe = sharpe
+        best_pair = (short, long)
+
+print(f"Best pair: {best_pair}, Best Sharpe: {best_sharpe:.2f}")
+
+best_strategy_returns = crossover_returns(
+    close_prices, best_pair[0], best_pair[1], cost_rate
+)
+best_train_metrics = evaluate(best_strategy_returns.iloc[:split])
+best_test_metrics = evaluate(best_strategy_returns.iloc[split:])
+print(
+    f"Best pair {best_pair} Sharpe: "
+    f"Train={best_train_metrics['sharpe']:.2f}, "
+    f"Test={best_test_metrics['sharpe']:.2f}"
+)
+print(
+    f"Test Sharpe comparison: Best pair={best_test_metrics['sharpe']:.2f}, "
+    f"50/200={strategy_test_metrics['sharpe']:.2f}, "
+    f"Buy-and-Hold={buy_and_hold_test_metrics['sharpe']:.2f}"
+)
