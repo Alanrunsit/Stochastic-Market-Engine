@@ -142,7 +142,8 @@ stable, so I do not treat any of these pairs as a working strategy. Try it with
 
 ### Limitations
 
-- **One ticker.** Only SPY results are reported here.
+- **One ticker.** This section reports SPY only. Other markets are covered
+  under Experiments below.
 - **Few trades.** Over the test period the 100/300 pair changed position twice
   and the 50/200 pair four times.
 - **Seen test data.** The test results above have now been looked at, so they
@@ -189,8 +190,49 @@ stable, so I do not treat any of these pairs as a working strategy. Try it with
 
 ### Planned next
 
-Test the strategy on other tickers, choose windows with walk-forward testing
-instead of a single split, and cache price data for exact reruns.
+Choose windows with walk-forward testing instead of a single split, and cache
+price data for exact reruns.
+
+## Experiments: can anything beat holding?
+
+`experiments/` asks whether a simple long-only rule can beat buy-and-hold on
+Sharpe ratio after costs, across seven funds: US stocks (SPY, QQQ, IWM),
+international stocks (EFA, EEM), Treasuries (TLT) and gold (GLD). The rules for
+judging each round were committed before it ran.
+
+**Round 1: six rules, each market on its own, 2011 to mid-2021.** None passed.
+The baseline 50/200 crossover beat holding on one market of seven. Volatility
+targeting (holding less when recent swings are large) came closest, with a
+median Sharpe difference of -0.02.
+
+**Round 2: volatility targeting on an equal mix of all seven.** It did not pass
+either: Sharpe 0.77 against 0.79 for holding the mix. Its worst drop was much
+shallower (-14.1% against -24.0%).
+
+**One-time check on unseen dates, mid-2021 to 2025.** The claim tested was
+narrower: a shallower worst drop than a control that holds the same average
+amount at all times.
+
+| Seven-fund mix            | Sharpe above cash | Total return | Worst drop |
+| ------------------------- | ----------------: | -----------: | ---------: |
+| With volatility targeting |              0.33 |        33.0% |     -20.8% |
+| Holding the mix           |              0.39 |        41.9% |     -26.8% |
+| Control (86% invested)    |              0.39 |        38.6% |     -23.2% |
+
+The claim passed by a small margin: 2.4 points against a bar of 2. A follow-up
+check, added after seeing this result, found that holding a fixed 77% of the mix
+had about the same worst drop (-21.0%) and earned more (36.6%).
+
+**Conclusion.** No rule tested here beat holding on risk-adjusted return, and
+volatility targeting was not clearly better than simply investing less. This is
+not a strategy worth trading. Every step, including the failures, is in
+[`experiments/RESULTS.md`](experiments/RESULTS.md), and the rules are in
+[`experiments/README.md`](experiments/README.md).
+
+```bash
+python -m experiments.run
+python -m experiments.round2
+```
 
 ## Tests
 
@@ -206,6 +248,7 @@ engine.py       vectorized GBM Monte Carlo simulation
 metrics.py      Sharpe ratio, max drawdown, returns
 backtest.py     moving-average crossover vs buy-and-hold backtest
 visualizer.py   fan charts and the real-history overlay
+experiments/    strategy tests across seven funds, with rules and results
 main.py         CLI: analytics mode + learning demo
 tests/          unit tests for the metrics, calibration, backtest and CLI
 ```
