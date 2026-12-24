@@ -43,3 +43,32 @@ holding a fixed fraction equal to its own average exposure.
 The improvement is real on four stock markets (SPY, QQQ, IWM, EFA), absent on
 bonds and gold, and reversed on emerging markets. The stock markets are
 correlated, so this is weaker evidence than four separate results.
+
+## Round 2 (24 December 2026)
+
+Equal mix of the seven markets, 2011-01-03 to 2021-06-29 (2,640 days, one more
+than round 1 because the first return runs from the last close of 2010). Cash
+earned 4.61% in total. Rules were committed before the run.
+
+| Portfolio                    | Sharpe above cash | Total return | Worst drop |
+| ---------------------------- | ----------------: | -----------: | ---------: |
+| Mix with volatility targeting|              0.77 |       106.5% |     -14.1% |
+| Holding the mix              |              0.79 |       178.5% |     -24.0% |
+| Control (88% of the mix)     |              0.79 |       150.0% |     -21.3% |
+
+Sharpe difference: -0.02 (first half -0.09, second half +0.08). The bootstrap
+range is -0.21 to +0.17.
+
+**Result: did not pass.** Sharpe did not improve. The holdout has not been used.
+
+### What the round shows
+
+- On Sharpe, volatility targeting cannot be told apart from holding.
+- The worst drop was much shallower than the control's, as in round 1 on the
+  stock markets.
+
+### Extra check, added after seeing the result
+
+A fixed 58% of the mix has about the same worst drop (-14.3%) and returned
+88.5%, against 106.5% for volatility targeting. This points the same way, but a
+worst drop is a single event on a single price history, so it is weak evidence.
