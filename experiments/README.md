@@ -67,3 +67,23 @@ Round 2 was chosen after seeing round 1, on the same development data.
 ```bash
 python -m experiments.round2
 ```
+
+## Holdout rule, written before running it
+
+- **Claim.** On 2021-06-30 to 2025-12-31, the seven-market mix with volatility
+  targeting has a shallower worst drop than the control.
+- **Status of the claim.** It is a new claim about risk, taken from what rounds 1
+  and 2 showed. The candidate did not pass the Sharpe bar, and nothing here
+  changes that result.
+- **Settings.** Exactly round 2: same markets, weights, `vol_target` values,
+  costs, cash fund, and a control at the candidate's average invested share.
+- **Verdict.** Confirmed if the worst drop is at least 2 points shallower than
+  the control's, rejected if at least 2 points deeper, otherwise a tie.
+- **Also reported, not deciding.** Sharpe above cash and total return.
+- **Once.** The script refuses to run again after it has saved a result.
+- **Already seen.** SPY's prices for this period were looked at earlier in the
+  project, so the mix is not completely unseen.
+
+```bash
+python -m experiments.holdout
+```

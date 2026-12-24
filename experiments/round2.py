@@ -18,10 +18,10 @@ CASH = "BIL"
 MARGIN = 0.10
 
 
-def load_prices():
+def load_prices(end=DEV_END):
     """Adjusted closes, one column per ticker, on shared trading days."""
     frame = yf.download(
-        TICKERS + [CASH], start=WARMUP_START, end=DEV_END,
+        TICKERS + [CASH], start=WARMUP_START, end=end,
         progress=False, auto_adjust=True,
     )["Close"]
     missing = [t for t in TICKERS + [CASH] if t not in frame or frame[t].isna().all()]
