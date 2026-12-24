@@ -19,21 +19,28 @@ class MarketDataError(Exception):
     """Raised when data can't be fetched (bad ticker, no network, etc.)."""
 
 
-def fetch_close_prices(ticker, period="2y"):
+def fetch_close_prices(ticker, period="2y", start=None, end=None):
     """Fetch a clean 1-D array of adjusted daily closes for a ticker.
 
     ticker: symbol like "AAPL"
     period: yfinance period string ("1y", "2y", "5y", ...)
+    start: optional inclusive start date for a date-bounded download
+    end: optional exclusive end date for a date-bounded download
+
+    If either start or end is provided, date bounds take precedence over period.
     Raises MarketDataError on any failure so callers can degrade gracefully.
     """
     if yf is None:
         raise MarketDataError(
             "yfinance is not installed. Run: pip install -r requirements.txt"
         )
+    if start is not None or end is not None:
+        download_args = {"start": start, "end": end}
+    else:
+        download_args = {"period": period}
+
     try:
-        frame = yf.download(
-            ticker, period=period, progress=False, auto_adjust=True
-        )
+        frame = yf.download(ticker, **download_args, progress=False, auto_adjust=True)
     except Exception as exc:  # network, rate limit, etc.
         raise MarketDataError(f"Could not download {ticker!r}: {exc}") from exc
 
