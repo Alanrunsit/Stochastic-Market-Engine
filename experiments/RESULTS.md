@@ -72,3 +72,34 @@ range is -0.21 to +0.17.
 A fixed 58% of the mix has about the same worst drop (-14.3%) and returned
 88.5%, against 106.5% for volatility targeting. This points the same way, but a
 worst drop is a single event on a single price history, so it is weak evidence.
+
+## Holdout (24 December 2026), run once
+
+Claim: volatility targeting on the seven-market mix has a shallower worst drop
+than the control. Period: 2021-06-30 to 2025-12-31 (1,132 days). The rule was
+committed before the run.
+
+| Portfolio                     | Sharpe above cash | Total return | Worst drop |
+| ----------------------------- | ----------------: | -----------: | ---------: |
+| Mix with volatility targeting |              0.33 |        33.0% |     -20.8% |
+| Holding the mix               |              0.39 |        41.9% |     -26.8% |
+| Control (86% of the mix)      |              0.39 |        38.6% |     -23.2% |
+
+**Verdict: confirmed, narrowly.** The worst drop was 2.4 points shallower than
+the control's, against a bar of 2.0. In development the gap was 7.2 points.
+
+Sharpe was lower than holding (difference -0.05, bootstrap range -0.21 to
++0.09), and so was total return.
+
+### Extra check, added after seeing the result
+
+A fixed 77% of the mix had about the same worst drop (-21.0%) and returned
+36.6%, against 33.0% for volatility targeting. In development this check favored
+volatility targeting; here it does not.
+
+## Conclusion
+
+No candidate beat holding on Sharpe. Volatility targeting passed the narrow
+drawdown rule on the holdout, but simply holding less did about as well. This is
+not evidence of a strategy worth trading. The holdout is now used up, so later
+changes cannot be checked against it.
