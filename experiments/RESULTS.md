@@ -1,0 +1,45 @@
+# Experiment log
+
+## Round 1 (24 December 2026)
+
+Development period only, 2011-01-01 to 2021-06-29 (2,639 days). Six
+candidates, seven markets. Full numbers: `results/round1.csv`.
+
+| Candidate      | Markets beaten (of 7) | Median Sharpe difference | Median drawdown change | Passes |
+| -------------- | --------------------: | -----------------------: | ---------------------: | ------ |
+| crossover      |                     1 |                    -0.26 |             -1 points  | no     |
+| price_above_ma |                     0 |                    -0.11 |             +5 points  | no     |
+| momentum       |                     0 |                    -0.27 |             +2 points  | no     |
+| crossover_band |                     1 |                    -0.27 |              0 points  | no     |
+| vol_target     |                     2 |                    -0.02 |            +11 points  | no     |
+| trend_vol      |                     0 |                    -0.19 |            +10 points  | no     |
+
+A positive drawdown change means a shallower worst drop than buy-and-hold.
+
+**No candidate passed, so the holdout has not been used.**
+
+### What the round shows
+
+- No trend rule beat buy-and-hold's Sharpe on a typical market in this period.
+- Volatility targeting came close on Sharpe (median -0.02) and had a shallower
+  worst drop, but earned less in total return on all seven markets.
+
+### Control for volatility targeting
+
+This check was added after seeing the results, so treat it as exploratory.
+Holding less of anything shrinks drawdowns, so `vol_target` was compared with
+holding a fixed fraction equal to its own average exposure.
+
+| Market | Average invested | vol_target worst drop | Fixed fraction worst drop |
+| ------ | ---------------: | --------------------: | ------------------------: |
+| SPY    |              91% |                -16.3% |                    -31.2% |
+| QQQ    |              86% |                -15.1% |                    -24.9% |
+| IWM    |              84% |                -23.2% |                    -35.4% |
+| EFA    |              89% |                -23.2% |                    -30.8% |
+| EEM    |              80% |                -39.5% |                    -31.2% |
+| TLT    |              95% |                -20.9% |                    -20.4% |
+| GLD    |              92% |                -42.6% |                    -42.4% |
+
+The improvement is real on four stock markets (SPY, QQQ, IWM, EFA), absent on
+bonds and gold, and reversed on emerging markets. The stock markets are
+correlated, so this is weaker evidence than four separate results.
