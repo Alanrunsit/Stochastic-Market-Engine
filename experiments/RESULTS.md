@@ -103,3 +103,42 @@ No candidate beat holding on Sharpe. Volatility targeting passed the narrow
 drawdown rule on the holdout, but simply holding less did about as well. This is
 not evidence of a strategy worth trading. The holdout is now used up, so later
 changes cannot be checked against it.
+
+## Unused periods (24 December 2026), run once
+
+Rules were committed before the run. Same seven-fund mix and settings.
+
+| Period    | Sharpe difference | Worst drop: rule | Worst drop: control | Same-drop fixed share returned | Rule returned | Holds up |
+| --------- | ----------------: | ---------------: | ------------------: | -----------------------------: | ------------: | -------- |
+| 2005-2008 |             +0.20 |           -17.2% |              -34.2% |                17.0% (40% in)  |         26.9% | yes      |
+| 2026      |             -0.20 |            -9.4% |              -10.8% |                 4.0% (70% in)  |          1.6% | no       |
+
+2005-2008 is the strongest result in the project. It is also one crash, chosen
+knowing that it happened.
+
+## Robustness (development period)
+
+18 settings: targets of 10/15/20%, windows of 10/20/60 days, costs of 10/30 bps.
+
+- The worst drop was shallower than the control's in all 18 (by 2.2 to 8.0
+  points).
+- Sharpe was below holding in 16 of 18, and in all nine at 30 bps.
+
+## Forward test
+
+Started. The rule is scored on prices from 28 December 2026 onward. No results
+until there are 20 trading days, and no judgement before about a year.
+
+## Where this leaves the claim
+
+| Period                  | Shallower drop than control | Beat holding less with the same drop |
+| ----------------------- | --------------------------- | ------------------------------------ |
+| 2005-2008               | yes, by 17 points           | yes                                  |
+| 2011 to mid-2021 (dev.) | yes, by 7 points            | yes (checked after the fact)         |
+| mid-2021 to 2025        | yes, by 2.4 points          | no (checked after the fact)          |
+| 2026                    | tie (1.3 points)            | no                                   |
+
+Volatility targeting is a risk control that helped a great deal in one crash and
+little in recent years. It is not a way to earn more. A guess to test going
+forward: it helps most when a fall builds up over months, because there is time
+to reduce the position.

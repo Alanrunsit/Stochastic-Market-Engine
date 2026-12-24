@@ -223,15 +223,31 @@ The claim passed by a small margin: 2.4 points against a bar of 2. A follow-up
 check, added after seeing this result, found that holding a fixed 77% of the mix
 had about the same worst drop (-21.0%) and earned more (36.6%).
 
-**Conclusion.** No rule tested here beat holding on risk-adjusted return, and
-volatility targeting was not clearly better than simply investing less. This is
-not a strategy worth trading. Every step, including the failures, is in
-[`experiments/RESULTS.md`](experiments/RESULTS.md), and the rules are in
-[`experiments/README.md`](experiments/README.md).
+**Two more periods it had never been scored on.** A period counts only if the
+drop is at least 2 points shallower than the control's *and* the rule earns more
+than a fixed share with the same worst drop.
+
+| Period    | Worst drop: rule | Worst drop: control | Sharpe difference vs holding | Counts |
+| --------- | ---------------: | ------------------: | ---------------------------: | ------ |
+| 2005-2008 |           -17.2% |              -34.2% |                        +0.20 | yes    |
+| 2026      |            -9.4% |              -10.8% |                        -0.20 | no     |
+
+**Sensitivity.** Across 18 settings on the development period, the drop was
+always shallower than the control's, but Sharpe was below holding in 16.
+
+**Conclusion.** Volatility targeting helped a great deal in the 2008 crash and
+little in recent years. It reduces risk in some markets; it did not reliably add
+return, and no rule here is a strategy worth trading. Every step, including the
+failures, is in [`experiments/RESULTS.md`](experiments/RESULTS.md), and the rules
+are in [`experiments/README.md`](experiments/README.md).
+
+A forward paper test of the same rule starts on 28 December 2026.
 
 ```bash
 python -m experiments.run
 python -m experiments.round2
+python -m experiments.robustness
+python -m experiments.forward
 ```
 
 ## Tests
