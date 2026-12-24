@@ -7,10 +7,12 @@ Where the Stochastic Market Engine is headed, one credible rung at a time.
 - Risk metrics: Sharpe ratio, max drawdown (on real data and simulated paths).
 - Fan-chart forecast anchored to a stock's real recent price.
 - Unit tests for metrics and calibration; real README and dependency manifest.
+- Backtester: moving-average crossover vs buy-and-hold, with next-day trading,
+  costs, a train/test split, command-line flags and tests.
 
 ## Next
-1. **Backtesting.** Walk-forward test of a simple strategy (e.g. moving-average
-   crossover) versus buy-and-hold, reported with Sharpe and drawdown.
+1. **Stronger backtesting.** Walk-forward window selection and checks on other
+   tickers.
 2. **Options pricing.** European option pricer via Monte Carlo and Black-Scholes,
    with the Greeks. The highest-signal quant project.
 3. **Portfolio layer.** Multi-asset simulation, correlation matrix, and a

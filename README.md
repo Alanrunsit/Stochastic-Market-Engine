@@ -8,6 +8,9 @@ and the simulated futures.
 It also ships with an interactive learning demo (a risk-level slider) for
 building intuition about volatility.
 
+It also includes a [backtester](#backtest-moving-average-crossover-vs-buy-and-hold)
+that tests a trading strategy against buy-and-hold on real data.
+
 ## What it does
 
 - **Calibrates on real data.** Pulls a ticker's history with `yfinance` and
@@ -60,48 +63,94 @@ Menu:
 `backtest.py` tests a simple trend-following strategy on real data and compares
 it to buying SPY and holding it.
 
-**Strategy.** Hold SPY when its 50-day moving average is above its 200-day
-moving average, otherwise hold cash (cash earns 0%). The signal is computed from
-each day's close and traded the next day, so the strategy never uses
-information it could not have had. Every change in position costs 10 basis
+**Strategy.** Hold SPY when its short moving average is above its long one
+(50 and 200 days by default), otherwise hold cash (cash earns 0%). The signal is
+computed from each day's close and traded the next day, so the strategy never
+uses information it could not have had. Every change in position costs 10 basis
 points (0.1%).
 
-**Data.** Five years of daily adjusted SPY closes from `yfinance`. The first 199
-days have no 200-day average, so the strategy stays in cash until one exists
-and the 50-day average crosses above it.
+**Design.** A strategy only returns a signal. The backtest engine handles the
+one-day delay, trading costs and net returns, so a new strategy cannot forget
+the lookahead guard.
+
+**Data.** Daily adjusted SPY closes from `yfinance`, 3 January 2011 to
+31 December 2025 (3,772 trading days). The dates are fixed so runs are
+repeatable.
 
 ```bash
 python backtest.py
 ```
 
-This prints the metrics below and saves the chart to `equity_curve.png`.
+This prints the metrics below and saves the chart to `equity_curve.png`. The
+ticker, windows, cost, dates and chart path can all be changed:
+
+```bash
+python backtest.py --ticker QQQ --short 20 --long 50 --cost 0.002 --output qqq.png
+```
+
+Run `python backtest.py --help` for the full list.
 
 ![SPY moving-average crossover vs buy-and-hold](equity_curve.png)
 
-### Results
+### Results: full period, 2011 to 2025
 
-| Strategy                              | Total return | Sharpe ratio | Max drawdown |
-| ------------------------------------- | -----------: | -----------: | -----------: |
-| 50/200-day moving-average crossover   |       51.84% |         0.72 |      -18.76% |
-| Buy-and-hold SPY                      |       57.74% |         0.61 |      -24.50% |
+| Strategy                  | Total return | Sharpe ratio | Max drawdown |
+| ------------------------- | -----------: | -----------: | -----------: |
+| 50/200-day crossover      |      276.77% |         0.71 |      -33.72% |
+| Buy-and-hold SPY          |      601.62% |         0.84 |      -33.72% |
 
-*SPY, five-year window as of 22 Nov 2026, 10 bps per trade, risk-free rate 0.*
+*10 bps per position change. Sharpe uses a risk-free rate of 0.*
 
-Buy-and-hold earned more in total, but the crossover strategy had the higher
-Sharpe ratio and the shallower worst drop. It spent the early part of the window
-in cash, which let it avoid a large drawdown, and it was late to get back in
-after the April 2025 sell-off, which is where buy-and-hold caught up.
+Over the full period, buy-and-hold won: it earned more than twice as much and had
+the higher Sharpe ratio. Both had the same worst drop.
+
+### Train/test split
+
+The first 70% of days (through June 2021) are used to choose the window pair.
+The last 30% are used to check it.
+
+| Window pair | Train Sharpe |
+| ----------- | -----------: |
+| 20/50       |         0.72 |
+| 50/200      |         0.69 |
+| 100/300     |         0.84 |
+
+| Test period (mid-2021 to 2025) | Total return | Sharpe ratio | Max drawdown |
+| ------------------------------ | -----------: | -----------: | -----------: |
+| 50/200-day crossover           |       52.57% |         0.77 |      -18.76% |
+| Buy-and-hold SPY               |       69.69% |         0.76 |      -24.50% |
+
+The pair chosen on training data, 100/300, had a test Sharpe of 0.85. That looks
+close to or slightly better than buy-and-hold (0.76), but it changed position
+only twice in the test period. That is far too little to show an edge.
+
+### Does the winner hold up?
+
+Rerunning with a different start date (same end date) changes the answer:
+
+| Data starts | Best pair on train | Train Sharpe | Test Sharpe | Buy-and-hold test Sharpe |
+| ----------- | ------------------ | -----------: | ----------: | -----------------------: |
+| 2010        | 100/300            |         0.70 |        0.94 |                     0.84 |
+| 2011        | 100/300            |         0.84 |        0.85 |                     0.76 |
+| 2012        | 20/50              |         0.91 |        0.22 |                     0.74 |
+| 2013        | 20/50              |         0.78 |        0.36 |                     0.74 |
+
+When the data starts in 2012 or 2013, the pair that looked best in training did
+much worse than buy-and-hold afterwards. The choice of "best" windows is not
+stable, so I do not treat any of these pairs as a working strategy. Try it with
+`--start`.
 
 ### Limitations
 
-- **One stock, one parameter pair.** Only SPY and a 50/200-day crossover were
-  tested, so the result may not generalize to other stocks or market regimes.
-- **Very few trades.** The run produced only three trades, which is too few to
-  conclude that the strategy has an edge. The Sharpe gap could easily be luck.
-- **Moving data window.** The five-year window is measured back from today, so
-  results shift slightly over time. A fixed start and end date is planned.
-- **Simplified costs.** Costs are a flat 10 bps per trade, with no slippage or
-  bid-ask spread, and the results exclude dividends and taxes.
+- **One ticker.** Only SPY results are reported here.
+- **Few trades.** Over the test period the 100/300 pair changed position twice
+  and the 50/200 pair four times.
+- **Seen test data.** The test results above have now been looked at, so they
+  are no longer a clean check for any future changes to the strategy.
+- **Simplified costs.** A flat 10 bps per position change, with no slippage,
+  bid-ask spread or taxes.
+- **Adjusted prices.** Yahoo revises adjusted prices as dividends are paid, so
+  later runs may differ slightly.
 
 ### What I learned
 
@@ -116,27 +165,37 @@ after the April 2025 sell-off, which is where buy-and-hold caught up.
 - Functions return values, but storing the result under the function's own
   name (`sharpe_ratio = sharpe_ratio(...)`) overwrites the function. This is
   called name shadowing, and it breaks the second call.
+- An `argparse` `default` fills in a value when a flag is not typed, so the
+  code that uses it needs no extra `if`.
+- Code outside `if __name__ == "__main__":` also runs when the file is
+  imported. Parsing arguments there made `pytest` fail, because the parser read
+  `pytest`'s own flags. Inside the guard, it only runs when the file is run
+  directly.
 
 **Concepts**
 
 - **Lookahead bias.** A signal built from day `t`'s close cannot be traded until
   day `t + 1`. Multiplying it by day `t`'s return credits the strategy with a
   move that caused the signal, which makes a backtest look better than reality.
-- **Trading costs.** Costs apply only when the position changes. They barely
-  matter with three trades, but a fast 5/20-day version made 70 trades and paid
-  about 7% in fees.
+- **Separating strategy from engine.** Splitting one large function into a
+  signal and a backtest engine lets each be changed and tested on its own.
+- **Trading costs.** Costs apply only when the position changes, so faster
+  windows pay more. The 20/50 pair changed position 75 times against 13 for
+  50/200.
+- **Overfitting.** The windows that did best in the past do not always do best
+  later, and the choice of window has a large effect on the Sharpe ratio.
 - **Risk-adjusted performance.** A higher return is not automatically better.
   Sharpe ratio and max drawdown show how much risk was taken to earn it.
 
 ### Planned next
 
-Train/test split to check for overfitting, strategies as interchangeable
-functions, tests for the backtest, and a command-line interface.
+Test the strategy on other tickers, choose windows with walk-forward testing
+instead of a single split, and cache price data for exact reruns.
 
 ## Tests
 
 ```bash
-pytest
+python -m pytest
 ```
 
 ## Project layout
@@ -148,11 +207,11 @@ metrics.py      Sharpe ratio, max drawdown, returns
 backtest.py     moving-average crossover vs buy-and-hold backtest
 visualizer.py   fan charts and the real-history overlay
 main.py         CLI: analytics mode + learning demo
-tests/          unit tests for the metrics and calibration
+tests/          unit tests for the metrics, calibration, backtest and CLI
 ```
 
-See `ROADMAP.md` for where this is headed (backtesting, options pricing,
-portfolio optimization).
+See `ROADMAP.md` for where this is headed (walk-forward testing, options
+pricing, portfolio optimization).
 
 ## Disclaimer
 
