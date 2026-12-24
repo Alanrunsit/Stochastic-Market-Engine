@@ -87,3 +87,32 @@ python -m experiments.round2
 ```bash
 python -m experiments.holdout
 ```
+
+## Later checks, written before running them
+
+The claim and settings are unchanged: the seven-fund mix with `vol_target` at
+15% and 20 days, and 10 bps costs.
+
+**Unused periods.** 2005-2008, and 2026 up to 23 December. Neither has been
+scored by these experiments, though SPY prices for part of 2026 were seen early
+in the project, and everyone knows 2008 had a crash. Cash uses the 13-week
+Treasury bill yield (`^IRX`), because BIL did not exist in 2005.
+
+The claim holds up in a period only if both are true:
+
+1. The worst drop is at least 2 points shallower than the control's (same
+   average invested share).
+2. It earns more than a fixed share of the mix with the same worst drop.
+
+**Robustness.** On the development period only: targets of 10%, 15% and 20%,
+windows of 10, 20 and 60 days, costs of 10 and 30 bps. This describes how
+sensitive the result is. No setting will be picked from it.
+
+**Forward test.** The same rule, scored on prices from 28 December 2026 onward.
+It should not be judged before it has a full year of data.
+
+```bash
+python -m experiments.stress
+python -m experiments.robustness
+python -m experiments.forward
+```
