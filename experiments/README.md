@@ -43,3 +43,27 @@ not seven independent pieces of evidence.
 ```bash
 python -m experiments.run
 ```
+
+## Round 2 rules, written before running it
+
+Round 2 was chosen after seeing round 1, on the same development data.
+
+- **Question.** Does volatility targeting improve an equal mix of the seven
+  markets, compared with simply holding that mix?
+- **One candidate.** Each market gets one seventh of the money and is scaled
+  with `vol_target` at the round 1 settings (15% a year, 20 days). The rest
+  sits in cash.
+- **Cash.** Cash earns the return of BIL, a short-term Treasury fund. Sharpe is
+  measured on returns above cash, for the strategy and the benchmark alike.
+- **Benchmark.** The equal mix, rebalanced daily, fully invested.
+- **Control.** The benchmark held at the candidate's average invested share.
+- **Costs.** 10 bps per unit of change in the target position. The cost of
+  rebalancing drifted weights is ignored on both sides.
+- **Passing bar.** All three: Sharpe at least 0.10 above the benchmark, above it
+  in both halves of the period, and a shallower worst drop than the control.
+- **Uncertainty.** A block bootstrap range for the Sharpe difference is
+  reported. It does not decide.
+
+```bash
+python -m experiments.round2
+```
