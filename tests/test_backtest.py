@@ -73,6 +73,15 @@ def test_crossover_signal_is_zero_during_warm_up_then_one_in_an_uptrend():
     assert signal.iloc[3:].tolist() == [1] * 7
 
 
+@pytest.mark.parametrize(
+    ("short_window", "long_window"),
+    [(0, 10), (10, 0), (10, 10), (20, 10)],
+)
+def test_crossover_signal_rejects_invalid_windows(short_window, long_window):
+    with pytest.raises(ValueError, match="short_window must be less than long_window"):
+        crossover_signal([100, 101, 102], short_window, long_window)
+
+
 def test_evaluate_compounds_returns_and_reports_total_return():
     metrics = evaluate([0.10, 0.10])
     assert metrics["total_return"] == pytest.approx(0.21)

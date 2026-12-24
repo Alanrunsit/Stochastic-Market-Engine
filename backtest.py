@@ -2,11 +2,16 @@
 
 import pandas as pd
 import matplotlib.pyplot as plt
+import argparse
 from data import fetch_close_prices
 from metrics import simple_returns, sharpe_ratio, max_drawdown
 
 def crossover_signal(prices, short_window, long_window):
     """Generate a signal for moving average crossover strategy."""
+    if short_window <= 0 or long_window <= 0 or short_window >= long_window:
+        raise ValueError(
+            "Windows must be positive and short_window must be less than long_window."
+        )
     short_ma = pd.Series(prices).rolling(short_window).mean()
     long_ma = pd.Series(prices).rolling(long_window).mean()
     signal = (short_ma > long_ma).astype(int)
@@ -36,17 +41,32 @@ def evaluate(daily_returns):
         "max_drawdown": drawdown,
     }
 
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="Backtester for moving-average crossover strategy.")
+    parser.add_argument("--ticker", default="SPY", help="Stock ticker symbol")
+    parser.add_argument("--short", type=int, default=50, help="Short-term moving average window")
+    parser.add_argument("--long", type=int, default=200, help="Long-term moving average window")
+    parser.add_argument("--cost", type=float, default=0.001, help="Transaction cost rate per trade")
+    parser.add_argument("--start", default="2011-01-01", help="Start date for data download")
+    parser.add_argument("--end", default="2026-01-01", help="End date for data download")
+    parser.add_argument("--output", default="equity_curve.png", help="File path to save the equity curve plot")
+    args = parser.parse_args(argv)
+    if args.short <= 0 or args.long <= 0 or args.short >= args.long:
+        parser.error("Window sizes must be positive, and --short must be less than --long.")
+    return args
+
 if __name__ == "__main__":
+    args = parse_args()
 
     # settings
-    ticker = "SPY"
-    short_window = 50
-    long_window = 200
-    cost_rate = 0.001  # 10 bps per trade
-    start="2011-01-01"  # optional start date for data download
+    ticker = args.ticker
+    short_window = args.short
+    long_window = args.long
+    cost_rate = args.cost
+    start = args.start  # optional start date for data download
 
     # load data
-    close_prices = fetch_close_prices(ticker, start=start, end="2026-01-01")
+    close_prices = fetch_close_prices(ticker, start=start, end=args.end)
     print("Loaded", len(close_prices), "days of data for", ticker)
 
     # calculate returns
@@ -80,7 +100,8 @@ if __name__ == "__main__":
     plt.xlabel("Trading Days Since Start")
     plt.ylabel("Value of $1")
     plt.legend()
-    plt.savefig("equity_curve.png")
+    plt.savefig(args.output)
+    
 
     split = int(0.7 * len(returns))
     print(f"Training period: {split} days, Testing period: {len(returns) - split} days")
