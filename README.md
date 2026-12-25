@@ -1,5 +1,7 @@
 # Stochastic Market Engine
 
+[![tests](https://github.com/Alanrunsit/Stochastic-Market-Engine/actions/workflows/tests.yml/badge.svg)](https://github.com/Alanrunsit/Stochastic-Market-Engine/actions/workflows/tests.yml)
+
 A Monte Carlo forecasting and risk tool for equities. It calibrates a Geometric
 Brownian Motion (GBM) model on a real stock's history, simulates hundreds of
 possible one-year price paths, and reports risk metrics on both the real data
@@ -65,13 +67,15 @@ it to buying SPY and holding it.
 
 **Strategy.** Hold SPY when its short moving average is above its long one
 (50 and 200 days by default), otherwise hold cash (cash earns 0%). The signal is
-computed from each day's close and traded the next day, so the strategy never
-uses information it could not have had. Every change in position costs 10 basis
-points (0.1%).
+computed from each day's close, and the position it sets earns the next day's
+move, never the same day's. This assumes the trade fills at that close. Every
+change in position costs 10 basis points (0.1%).
 
 **Design.** A strategy only returns a signal. The backtest engine handles the
 one-day delay, trading costs and net returns, so a new strategy cannot forget
-the lookahead guard.
+the delay. The delay does not protect against a strategy that reads future
+prices while building its signal; [a separate test](#is-the-backtest-right)
+checks for that.
 
 **Data.** Daily adjusted SPY closes from `yfinance`, 3 January 2011 to
 31 December 2025 (3,772 trading days). The dates are fixed so runs are
@@ -188,10 +192,30 @@ stable, so I do not treat any of these pairs as a working strategy. Try it with
 - **Risk-adjusted performance.** A higher return is not automatically better.
   Sharpe ratio and max drawdown show how much risk was taken to earn it.
 
+### Choosing windows walk-forward
+
+Instead of one train/test split, re-pick the pair every January using only the
+previous five years, from 2011 to 2025. The two predictions were
+[written down before the run](experiments/README.md) and both held.
+
+| SPY, 2011 to 2025     | Total return | Sharpe ratio | Max drawdown |
+| --------------------- | -----------: | -----------: | -----------: |
+| Re-picked each year   |      369.98% |         0.84 |      -26.86% |
+| Always 100/300        |      454.03% |         0.81 |      -33.72% |
+| Buy-and-hold          |      608.87% |         0.85 |      -33.72% |
+
+On the training years, the chosen pair's Sharpe beat holding by 0.09 on average.
+In the year that followed, it trailed holding by 0.17. (Buy-and-hold differs
+slightly from the first table because this one includes the first trading day's
+move of 2011.)
+
+```bash
+python -m experiments.walkforward
+```
+
 ### Planned next
 
-Choose windows with walk-forward testing instead of a single split, and cache
-price data for exact reruns.
+Cache price data for exact reruns.
 
 ## Experiments: can anything beat holding?
 
@@ -241,6 +265,11 @@ return, and no rule here is a strategy worth trading. Every step, including the
 failures, is in [`experiments/RESULTS.md`](experiments/RESULTS.md), and the rules
 are in [`experiments/README.md`](experiments/README.md).
 
+![How far below its peak the seven-fund mix was, with and without volatility targeting](experiments/figures/drawdown.png)
+
+*A picture of the results above, not a new test. It shows that most of the gap
+comes from 2008 and 2020.*
+
 A forward paper test of the same rule starts on 28 December 2026.
 
 ```bash
@@ -249,6 +278,32 @@ python -m experiments.round2
 python -m experiments.robustness
 python -m experiments.forward
 ```
+
+## Is the backtest right?
+
+A backtest is easy to get wrong in ways that make it look good, so the tests try
+to break this one:
+
+- A second engine, written as a plain day-by-day loop, has to agree with it on
+  20 random price series.
+- For each strategy, later prices are scrambled and every earlier signal has to
+  stay the same. The check is also run on a strategy that deliberately reads
+  tomorrow's price, to confirm it gets caught.
+- The walk-forward choice for a year must not change when that year's prices do.
+
+What mistimed trades look like on SPY, 2011 to 2025
+(`python -m experiments.lookahead`):
+
+| 50/200 crossover                          | Sharpe ratio | Total return |
+| ----------------------------------------- | -----------: | -----------: |
+| Today's close earns today's move (wrong)  |         0.74 |         300% |
+| As built                                  |         0.71 |         277% |
+| Trading one day later                     |         0.69 |         264% |
+| A signal that reads tomorrow's price      |         8.10 |   28,858,435% |
+
+A slow crossover barely depends on timing. The last row is a different rule, one
+that is invested only when tomorrow closes higher, and it shows why a result
+that looks too good should be treated as a bug.
 
 ## Tests
 
