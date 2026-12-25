@@ -1,0 +1,9 @@
+case,total_return,sharpe,max_drawdown
+50/200: today's close earns today's move (wrong),3.0038,0.7420,-0.3372
+"50/200: as built, trade at the signal's close",2.7677,0.7112,-0.3372
+50/200: trade one day later,2.6420,0.6926,-0.3372
+vol target: today's close earns today's move (wrong),4.5475,0.9944,-0.1840
+"vol target: as built, trade at the signal's close",4.0298,0.9105,-0.1918
+vol target: trade one day later,3.9859,0.9010,-0.1956
+signal that reads tomorrow's price (wrong),288584.3456,8.0975,-0.0044
+buy and hold,6.0162,0.8447,-0.3372
