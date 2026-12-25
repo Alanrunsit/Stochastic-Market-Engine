@@ -116,3 +116,26 @@ python -m experiments.stress
 python -m experiments.robustness
 python -m experiments.forward
 ```
+
+## Walk-forward test of the moving-average pairs (rules written before the run)
+
+Question: if the window pair is re-chosen each year using only the past, does it
+beat holding SPY?
+
+- Candidates: 20/50, 50/200 and 100/300, the pairs in `backtest.py`.
+- Each January from 2011 to 2025, pick the pair with the highest Sharpe over the
+  previous 1,260 trading days and use it for that year.
+- Trading costs of 10 basis points, including any switch between pairs.
+- SPY data from 2004, cash earns 0%, as in `backtest.py`.
+
+Predictions:
+
+1. Walk-forward will not beat buy-and-hold on Sharpe over 2011 to 2025.
+2. The chosen pair's edge over holding will be smaller the next year than it
+   was in training.
+
+This is not an unseen-data check. The crossover's results on most of these years
+had already been looked at. It tests whether choosing on the past works.
+
+`python -m experiments.lookahead` is a demonstration with no pass or fail: it
+shows how results change when a trade is timed wrongly or a day later.

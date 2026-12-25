@@ -1,0 +1,6 @@
+,total_return,sharpe,max_drawdown
+walk-forward,3.6998,0.8400,-0.2686
+always 20/50,1.4955,0.5898,-0.2960
+always 50/200,2.6154,0.6696,-0.3372
+always 100/300,4.5403,0.8126,-0.3372
+buy and hold,6.0887,0.8485,-0.3372

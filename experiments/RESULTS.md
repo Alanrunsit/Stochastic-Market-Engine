@@ -142,3 +142,32 @@ Volatility targeting is a risk control that helped a great deal in one crash and
 little in recent years. It is not a way to earn more. A guess to test going
 forward: it helps most when a fall builds up over months, because there is time
 to reduce the position.
+
+## Walk-forward test of the moving-average pairs
+
+Run once after the rules were committed. SPY, 2011 to 2025.
+
+|                  | Total return | Sharpe | Worst drop |
+| ---------------- | -----------: | -----: | ---------: |
+| Walk-forward     |       370.0% |   0.84 |     -26.9% |
+| Always 20/50     |       149.6% |   0.59 |     -29.6% |
+| Always 50/200    |       261.5% |   0.67 |     -33.7% |
+| Always 100/300   |       454.0% |   0.81 |     -33.7% |
+| Buy and hold     |       608.9% |   0.85 |     -33.7% |
+
+- Prediction 1 held, barely: Sharpe 0.840 against 0.849 for holding.
+- Prediction 2 held: the chosen pair's edge over holding averaged +0.09 in
+  training and -0.17 the next year.
+- The chosen pair was the next year's best, or tied for it, in 8 of 15 years.
+  Picking at random would average about 6.7, given the ties.
+- The shallower drop was not one of the predictions, so it is noted and not
+  claimed.
+
+## Lookahead demonstration
+
+SPY, 2011 to 2025. No pass or fail. Full output in `results/lookahead.csv`.
+
+- Using today's signal on today's move raised the 50/200 Sharpe from 0.71 to
+  0.74, and vol targeting from 0.91 to 0.99.
+- Trading one day later lowered them to 0.69 and 0.90.
+- A signal that reads tomorrow's price scored 8.10 through the same engine.
