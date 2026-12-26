@@ -31,7 +31,10 @@ def backtest(prices, strategy, cost_rate, **strategy_params):
 def evaluate(daily_returns):
     """Convert daily returns to an equity curve and calculate key performance metrics."""
     daily_returns = pd.Series(daily_returns)
-    equity_curve = (1 + daily_returns).cumprod()
+    equity_curve = pd.concat(
+        [pd.Series([1.0]), (1 + daily_returns).cumprod()],
+        ignore_index=True,
+    )
     total_return = equity_curve.iloc[-1] - 1
     sharpe = sharpe_ratio(daily_returns)
     drawdown = max_drawdown(equity_curve)
@@ -78,12 +81,12 @@ if __name__ == "__main__":
     buy_and_hold_equity = (1 + returns).cumprod()
     strategy_return = strategy_equity.iloc[-1] - 1
     strategy_sharpe = sharpe_ratio(net_strategy_returns)
-    strategy_drawdown = max_drawdown(strategy_equity)
+    strategy_drawdown = evaluate(net_strategy_returns)["max_drawdown"]
 
     # buy-and-hold metrics
     bh_return = buy_and_hold_equity.iloc[-1] - 1
     bh_sharpe = sharpe_ratio(returns)
-    bh_drawdown = max_drawdown(buy_and_hold_equity)
+    bh_drawdown = evaluate(returns)["max_drawdown"]
 
     print(f"Total return: {strategy_return:.2%}")
     print(f"Sharpe ratio: {strategy_sharpe:.2f}")

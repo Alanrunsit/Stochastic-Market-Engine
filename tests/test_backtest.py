@@ -86,3 +86,7 @@ def test_evaluate_compounds_returns_and_reports_total_return():
     metrics = evaluate([0.10, 0.10])
     assert metrics["total_return"] == pytest.approx(0.21)
     assert set(metrics) == {"total_return", "sharpe", "max_drawdown"}
+
+def test_drawdown_counts_the_starting_dollar():
+    metrics = evaluate([-.10, 0.05])
+    assert metrics["max_drawdown"] == pytest.approx(-0.10)
