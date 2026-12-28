@@ -2,63 +2,24 @@
 
 [![tests](https://github.com/Alanrunsit/Stochastic-Market-Engine/actions/workflows/tests.yml/badge.svg)](https://github.com/Alanrunsit/Stochastic-Market-Engine/actions/workflows/tests.yml)
 
-A Monte Carlo forecasting and risk tool for equities. It calibrates a Geometric
-Brownian Motion (GBM) model on a real stock's history, simulates hundreds of
-possible one-year price paths, and reports risk metrics on both the real data
-and the simulated futures.
+A Python project for testing trading rules and measuring risk on real stock
+data. It has three parts:
 
-It also ships with an interactive learning demo (a risk-level slider) for
-building intuition about volatility.
-
-It also includes a [backtester](#backtest-moving-average-crossover-vs-buy-and-hold)
-that tests a trading strategy against buy-and-hold on real data.
-
-## What it does
-
-- **Calibrates on real data.** Pulls a ticker's history with `yfinance` and
-  estimates annual drift (`mu`) and volatility (`sigma`) from its daily log
-  returns.
-- **Simulates forward.** Runs a vectorized GBM Monte Carlo of many price paths
-  over a one-year horizon (daily steps).
-- **Scores risk.** Computes the Sharpe ratio and maximum drawdown on the real
-  history, plus the median simulated max drawdown across paths.
-- **Visualizes it.** Draws a fan chart of the simulated paths anchored to the
-  stock's recent real price, with percentile bands and a "today" line.
-
-## Methodology
-
-GBM models the price as `S_t = S_0 * exp((mu - 0.5*sigma^2)*t + sigma*W_t)`.
-Calibration inverts the daily log returns:
-
-- `sigma_annual = std(log_returns) * sqrt(252)`
-- `mu_annual = mean(log_returns) * 252 + 0.5 * sigma_annual^2`
-
-Metrics:
-
-- **Sharpe ratio** = `mean(excess returns) / std(excess returns) * sqrt(252)`
-- **Max drawdown** = the largest peak-to-trough drop along a price path.
+- **[Backtester](#backtest-moving-average-crossover-vs-buy-and-hold).** Tests a
+  moving-average strategy against buy-and-hold, with next-day trading and costs.
+  On SPY from 2011 to 2025, buy-and-hold won.
+- **[Experiments](#experiments-can-anything-beat-holding).** Simple rules across
+  seven funds, with the pass mark written down before each round. No rule
+  reliably added return.
+- **[Monte Carlo forecast](#monte-carlo-forecast).** Calibrates a Geometric
+  Brownian Motion (GBM) model on a stock's history, simulates one-year price
+  paths and reports risk.
 
 ## Install
 
 ```bash
 pip install -r requirements.txt
 ```
-
-## Usage
-
-```bash
-python main.py
-```
-
-Then pick option **1** and enter a ticker (e.g. `AAPL`). The tool prints the
-calibrated parameters and risk metrics, then opens the forecast chart.
-
-Menu:
-
-1. Forecast a real stock (Monte Carlo + risk metrics)
-2. Explore risk levels (learning demo)
-3. Compare two risk levels side-by-side
-4. Quit
 
 ## Backtest: moving-average crossover vs buy-and-hold
 
@@ -144,6 +105,27 @@ much worse than buy-and-hold afterwards. The choice of "best" windows is not
 stable, so I do not treat any of these pairs as a working strategy. Try it with
 `--start`.
 
+### Choosing windows walk-forward
+
+Instead of one train/test split, re-pick the pair every January using only the
+previous five years, from 2011 to 2025. The two predictions were
+[written down before the run](experiments/README.md) and both held.
+
+| SPY, 2011 to 2025     | Total return | Sharpe ratio | Max drawdown |
+| --------------------- | -----------: | -----------: | -----------: |
+| Re-picked each year   |      369.98% |         0.84 |      -26.86% |
+| Always 100/300        |      454.03% |         0.81 |      -33.72% |
+| Buy-and-hold          |      608.87% |         0.85 |      -33.72% |
+
+On the training years, the chosen pair's Sharpe beat holding by 0.09 on average.
+In the year that followed, it trailed holding by 0.17. (Buy-and-hold differs
+slightly from the first table because this one includes the first trading day's
+move of 2011.)
+
+```bash
+python -m experiments.walkforward
+```
+
 ### Limitations
 
 - **One ticker.** This section reports SPY only. Other markets are covered
@@ -191,31 +173,6 @@ stable, so I do not treat any of these pairs as a working strategy. Try it with
   later, and the choice of window has a large effect on the Sharpe ratio.
 - **Risk-adjusted performance.** A higher return is not automatically better.
   Sharpe ratio and max drawdown show how much risk was taken to earn it.
-
-### Choosing windows walk-forward
-
-Instead of one train/test split, re-pick the pair every January using only the
-previous five years, from 2011 to 2025. The two predictions were
-[written down before the run](experiments/README.md) and both held.
-
-| SPY, 2011 to 2025     | Total return | Sharpe ratio | Max drawdown |
-| --------------------- | -----------: | -----------: | -----------: |
-| Re-picked each year   |      369.98% |         0.84 |      -26.86% |
-| Always 100/300        |      454.03% |         0.81 |      -33.72% |
-| Buy-and-hold          |      608.87% |         0.85 |      -33.72% |
-
-On the training years, the chosen pair's Sharpe beat holding by 0.09 on average.
-In the year that followed, it trailed holding by 0.17. (Buy-and-hold differs
-slightly from the first table because this one includes the first trading day's
-move of 2011.)
-
-```bash
-python -m experiments.walkforward
-```
-
-### Planned next
-
-Cache price data for exact reruns.
 
 ## Experiments: can anything beat holding?
 
@@ -270,7 +227,8 @@ are in [`experiments/README.md`](experiments/README.md).
 *A picture of the results above, not a new test. It shows that most of the gap
 comes from 2008 and 2020.*
 
-A forward paper test of the same rule starts on 28 December 2026.
+A forward paper test of the same rule started on 28 December 2026. It is too
+early to report results.
 
 ```bash
 python -m experiments.run
@@ -304,6 +262,50 @@ What mistimed trades look like on SPY, 2011 to 2025
 A slow crossover barely depends on timing. The last row is a different rule, one
 that is invested only when tomorrow closes higher, and it shows why a result
 that looks too good should be treated as a bug.
+
+## Monte Carlo forecast
+
+- **Calibrates on real data.** Pulls a ticker's history with `yfinance` and
+  estimates annual drift (`mu`) and volatility (`sigma`) from its daily log
+  returns.
+- **Simulates forward.** Runs a vectorized GBM Monte Carlo of many price paths
+  over a one-year horizon (daily steps).
+- **Scores risk.** Computes the Sharpe ratio and maximum drawdown on the real
+  history, plus the median simulated max drawdown across paths.
+- **Visualizes it.** Draws a fan chart of the simulated paths anchored to the
+  stock's recent real price, with percentile bands and a "today" line.
+
+### Usage
+
+```bash
+python main.py
+```
+
+Then pick option **1** and enter a ticker (e.g. `AAPL`). The tool prints the
+calibrated parameters and risk metrics, then opens the forecast chart.
+
+Menu:
+
+1. Forecast a real stock (Monte Carlo + risk metrics)
+2. Explore risk levels (learning demo)
+3. Compare two risk levels side-by-side
+4. Quit
+
+Menu option 2 is an interactive learning demo (a risk-level slider) for
+building intuition about volatility.
+
+### Methodology
+
+GBM models the price as `S_t = S_0 * exp((mu - 0.5*sigma^2)*t + sigma*W_t)`.
+Calibration inverts the daily log returns:
+
+- `sigma_annual = std(log_returns) * sqrt(252)`
+- `mu_annual = mean(log_returns) * 252 + 0.5 * sigma_annual^2`
+
+Metrics:
+
+- **Sharpe ratio** = `mean(excess returns) / std(excess returns) * sqrt(252)`
+- **Max drawdown** = the largest peak-to-trough drop along a price path.
 
 ## Tests
 
